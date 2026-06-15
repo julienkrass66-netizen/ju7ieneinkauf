@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ju7ien einkaufsliste</title>
+
+<style>
+:root{
+--bg:#0b1220;
+--card:#111827;
+--card2:#1f2937;
+--text:white;
+--input:#0f172a;
+--accent:#22c55e;
+--danger:#ef4444;
+--blue:#3b82f6;
+}
+
+body.light{
+--bg:#f3f4f6;
+--card:#ffffff;
+--card2:#e5e7eb;
+--text:#111827;
+--input:#ffffff;
+}
+
+body{
+margin:0;
+font-family:system-ui;
+background:var(--bg);
+color:var(--text);
+height:100vh;
+display:flex;
+flex-direction:column;
+}
+
+/* HEADER */
+header{
+padding:14px;
+background:var(--card);
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.header-left{
+display:flex;
+flex-direction:column;
+}
+
+.title{
+font-size:18px;
+font-weight:800;
+}
+
+.insta{
+font-size:12px;
+opacity:0.8;
+color:var(--text);
+text-decoration:none;
+}
+
+/* THEME */
+#themeBtn{
+background:transparent;
+border:none;
+font-size:20px;
+cursor:pointer;
+color:var(--text);
+}
+
+/* CARD */
+#budgetCard{
+margin:12px;
+background:var(--card);
+border-radius:16px;
+padding:14px;
+}
+
+.row{
+display:flex;
+gap:8px;
+margin-bottom:8px;
+}
+
+input{
+flex:1;
+padding:14px;
+border:none;
+border-radius:12px;
+background:var(--input);
+color:var(--text);
+outline:none;
+}
+
+button{
+padding:14px;
+border:none;
+border-radius:12px;
+background:var(--accent);
+color:white;
+font-weight:700;
+cursor:pointer;
+}
+
+button:active{transform:scale(0.97);}
+
+/* PROGRESS */
+.progress{
+height:10px;
+background:var(--card2);
+border-radius:999px;
+overflow:hidden;
+margin-top:10px;
+}
+
+.bar{
+height:100%;
+width:0%;
+background:var(--accent);
+transition:0.3s;
+}
+
+/* SUMMARY */
+.summary{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+font-size:14px;
+}
+
+.badge{
+padding:6px 10px;
+border-radius:999px;
+background:var(--card2);
+}
+
+.danger{
+background:var(--danger);
+color:white;
+}
+
+/* LIST */
+#list{
+flex:1;
+overflow-y:auto;
+padding:12px;
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+.item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:14px;
+border-radius:14px;
+background:var(--card2);
+}
+
+.item.done{
+opacity:0.5;
+text-decoration:line-through;
+}
+
+.price{
+font-size:13px;
+opacity:0.8;
+}
+
+.actions{
+display:flex;
+gap:8px;
+}
+
+.check{background:var(--blue);padding:10px 12px;border-radius:10px;}
+.del{background:var(--danger);padding:10px 12px;border-radius:10px;}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="header-left">
+<div class="title">🛒 ju7ien einkaufsliste</div>
+
+<a class="insta"
+href="https://www.instagram.com/ju7ienn/"
+target="_blank">
+📸 @ju7ienn
+</a>
+</div>
+
+<button id="themeBtn" onclick="toggleTheme()">🌙</button>
+</header>
+
+<div id="budgetCard">
+
+<div class="row">
+<input id="input" placeholder="Produkt...">
+<input id="price" type="number" placeholder="€">
+<button onclick="add()">+</button>
+</div>
+
+<div class="row">
+<input id="budget" type="number" placeholder="Budget setzen €">
+<button onclick="setBudget()">💰</button>
+</div>
+
+<div class="summary">
+<span id="total">Total: 0€</span>
+<span id="rest" class="badge">Rest: 0€</span>
+</div>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+</div>
+
+<div id="list"></div>
+
+<script>
+
+let list = JSON.parse(localStorage.getItem("ju7ien_shop")) || [];
+let budget = parseFloat(localStorage.getItem("budget")) || 0;
+
+/* THEME */
+let theme = localStorage.getItem("theme") || "dark";
+
+function applyTheme(){
+document.body.classList.toggle("light", theme==="light");
+document.getElementById("themeBtn").textContent = theme==="light" ? "☀️" : "🌙";
+}
+
+function toggleTheme(){
+theme = theme==="dark" ? "light" : "dark";
+localStorage.setItem("theme",theme);
+applyTheme();
+}
+
+applyTheme();
+
+function save(){
+localStorage.setItem("ju7ien_shop",JSON.stringify(list));
+localStorage.setItem("budget",budget);
+}
+
+function total(){
+return list.reduce((s,i)=>s+(i.done?i.price:0),0);
+}
+
+function update(){
+
+let t = total();
+let rest = budget - t;
+
+document.getElementById("total").textContent = "Total: " + t.toFixed(2) + "€";
+
+let restEl = document.getElementById("rest");
+restEl.textContent = "Rest: " + rest.toFixed(2) + "€";
+
+restEl.classList.toggle("danger", rest < 0);
+
+let percent = budget>0 ? (t/budget)*100 : 0;
+document.getElementById("bar").style.width = Math.min(percent,100)+"%";
+}
+
+function render(){
+
+let c = document.getElementById("list");
+c.innerHTML="";
+
+list.forEach((i,index)=>{
+
+let d=document.createElement("div");
+d.className="item "+(i.done?"done":"");
+
+d.innerHTML=`
+<div>
+<strong>${i.text}</strong><br>
+<span class="price">${i.price.toFixed(2)} €</span>
+</div>
+
+<div class="actions">
+<button class="check" onclick="toggle(${index})">✔</button>
+<button class="del" onclick="del(${index})">🗑</button>
+</div>
+`;
+
+c.appendChild(d);
+
+});
+
+update();
+}
+
+function add(){
+let text=input.value.trim();
+let p=parseFloat(price.value);
+
+if(!text||isNaN(p)) return;
+
+list.push({text,price:p,done:false});
+
+input.value="";
+price.value="";
+
+save();
+render();
+}
+
+function toggle(i){
+list[i].done=!list[i].done;
+save();
+render();
+}
+
+function del(i){
+list.splice(i,1);
+save();
+render();
+}
+
+function setBudget(){
+budget=parseFloat(document.getElementById("budget").value)||0;
+save();
+render();
+}
+
+render();
+
+</script>
+
+</body>
+<script>
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("sw.js");
+}
+</script>
+</html>
